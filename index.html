@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界の都市伝説・民間伝承クイズ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { background: #0d0d1a; }
+  .option-btn { transition: all 0.2s ease; }
+  .option-btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .option-btn.correct { background: #166534 !important; border-color: #4ade80 !important; }
+  .option-btn.incorrect { background: #7f1d1d !important; border-color: #f87171 !important; }
+  .fade-in { animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+  .ghost-flicker { animation: flicker 3s infinite; }
+  @keyframes flicker { 0%,100%{opacity:1;} 50%{opacity:0.7;} 75%{opacity:0.9;} }
+  .progress-bar { transition: width 0.4s ease; }
+  .star { color: #fbbf24; }
+  .diff-badge { font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; }
+</style>
+</head>
+<body class="min-h-screen text-white" style="background:linear-gradient(135deg,#0d0d1a 0%,#1a0d2e 100%);">
+
+<header class="py-5 px-6 text-center border-b border-purple-900">
+  <h1 class="text-2xl font-bold text-purple-200 ghost-flicker">👻 世界の都市伝説・民間伝承クイズ</h1>
+  <p class="text-purple-400 text-sm mt-1">20問・解説付き・難易度選択対応</p>
+</header>
+
+<main class="max-w-2xl mx-auto px-4 py-6">
+
+  <!-- スタート画面 -->
+  <div id="startScreen" class="fade-in">
+    <div class="bg-gray-900 bg-opacity-80 rounded-2xl p-6 border border-purple-800 mb-6">
+      <h2 class="text-xl font-bold text-purple-300 mb-4">🎃 クイズについて</h2>
+      <p class="text-gray-300 text-sm leading-relaxed mb-4">
+        日本・世界の都市伝説、妖怪、民間伝承、迷信をテーマにした20問の4択クイズです。
+        各問題に詳しい解説が付いています。出題はランダム順です。
+      </p>
+      <div class="grid grid-cols-3 gap-3 mb-5">
+        <div class="bg-gray-800 rounded-xl p-3 text-center">
+          <div class="text-2xl mb-1">📚</div>
+          <div class="text-xs text-gray-400">20問</div>
+        </div>
+        <div class="bg-gray-800 rounded-xl p-3 text-center">
+          <div class="text-2xl mb-1">🌍</div>
+          <div class="text-xs text-gray-400">世界・日本</div>
+        </div>
+        <div class="bg-gray-800 rounded-xl p-3 text-center">
+          <div class="text-2xl mb-1">📖</div>
+          <div class="text-xs text-gray-400">解説付き</div>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="text-sm text-purple-300 block mb-2" for="difficultyFilter">難易度フィルター</label>
+        <select id="difficultyFilter" class="bg-gray-700 text-white rounded-lg px-3 py-2 text-sm border border-gray-600 w-full" aria-label="難易度を選択">
+          <option value="all">すべて（20問）</option>
+          <option value="easy">やさしい のみ</option>
+          <option value="medium">ふつう のみ</option>
+          <option value="hard">むずかしい のみ</option>
+        </select>
+      </div>
+      <button id="startBtn" class="w-full py-3 bg-purple-700 hover:bg-purple-600 rounded-xl font-bold text-lg" aria-label="クイズを開始する">
+        👻 クイズをはじめる
+      </button>
+    </div>
+  </div>
+
+  <!-- クイズ画面 -->
+  <div id="quizScreen" class="hidden fade-in">
+    <div class="flex items-center justify-between mb-4">
+      <span id="questionCounter" class="text-sm text-purple-400">問題 1 / 20</span>
+      <span id="scoreDisplay" class="text-sm text-yellow-400">🏆 スコア: 0</span>
+    </div>
+    <div class="bg-gray-900 rounded-full h-2 mb-5">
+      <div id="progressBar" class="progress-bar bg-purple-500 h-2 rounded-full" style="width:0%"></div>
+    </div>
+
+    <div class="bg-gray-900 bg-opacity-80 rounded-2xl p-5 border border-purple-800 mb-4 fade-in" id="questionCard">
+      <div class="flex items-center gap-2 mb-3">
+        <span id="diffBadge" class="diff-badge bg-green-900 text-green-300">やさしい</span>
+        <span id="categoryBadge" class="diff-badge bg-purple-900 text-purple-300">日本の妖怪</span>
+      </div>
+      <p id="questionEmoji" class="text-3xl mb-2">👹</p>
+      <p id="questionText" class="text-base font-semibold text-white leading-relaxed"></p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-3 mb-4" id="optionsGrid"></div>
+
+    <!-- 解説 -->
+    <div id="explanationBox" class="hidden bg-gray-800 rounded-xl p-4 border border-purple-700 mb-4 fade-in">
+      <p class="text-xs text-purple-400 font-semibold mb-1">📖 解説</p>
+      <p id="explanationText" class="text-sm text-gray-200 leading-relaxed"></p>
+    </div>
+
+    <div class="flex gap-3">
+      <button id="nextBtn" class="hidden flex-1 py-3 bg-purple-700 hover:bg-purple-600 rounded-xl font-bold" aria-label="次の問題へ">次の問題 →</button>
+    </div>
+  </div>
+
+  <!-- 結果画面 -->
+  <div id="resultScreen" class="hidden fade-in">
+    <div class="bg-gray-900 bg-opacity-80 rounded-2xl p-6 border border-purple-800 text-center">
+      <div id="resultEmoji" class="text-5xl mb-3">👻</div>
+      <h2 id="resultTitle" class="text-xl font-bold text-purple-200 mb-2">結果発表</h2>
+      <p id="resultScore" class="text-3xl font-bold text-yellow-400 mb-4"></p>
+      <div id="resultComment" class="text-sm text-gray-300 mb-5 leading-relaxed"></div>
+
+      <div class="grid grid-cols-3 gap-3 mb-5" id="resultStats"></div>
+
+      <div class="flex gap-3">
+        <button id="retryBtn" class="flex-1 py-3 bg-purple-700 hover:bg-purple-600 rounded-xl font-bold" aria-label="もう一度挑戦する">🔄 もう一度</button>
+        <button id="goStartBtn" class="flex-1 py-3 bg-gray-700 hover:bg-gray-600 rounded-xl font-bold" aria-label="スタートに戻る">🏠 スタートへ</button>
+      </div>
+    </div>
+
+    <div class="mt-4 bg-gray-900 bg-opacity-60 rounded-xl p-4 border border-gray-700">
+      <h3 class="text-sm font-bold text-purple-300 mb-3">📋 解答一覧</h3>
+      <div id="reviewList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+const allQuestions = [
+  {
+    emoji: '🦌',
+    question: '日本の妖怪「河童」が最も好む食べ物とされているものは？',
+    options: ['魚', 'キュウリ', 'スイカ', '餅'],
+    answer: 1,
+    category: '日本の妖怪',
+    difficulty: 'easy',
+    explanation: '河童はキュウリが大好きとされ、河童巻き（きゅうり巻き）の名前の由来にもなっています。河童は水辺に住み、相撲が得意と伝えられています。'
+  },
+  {
+    emoji: '🕯️',
+    question: '世界で最も幽霊屋敷や怪奇現象の報告が多いとされる国は？',
+    options: ['アメリカ', 'イギリス', '日本', 'ルーマニア'],
+    answer: 1,
+    category: '世界の怪談',
+    difficulty: 'medium',
+    explanation: 'イギリスはお化け屋敷（Haunted House）の本場とされ、中世の城や修道院に幽霊が出るという伝承が数多く残っています。ロンドン塔の幽霊は特に有名です。'
+  },
+  {
+    emoji: '🐍',
+    question: '日本の民間伝承で「ヤマタノオロチ」は何頭の蛇とされているか？',
+    options: ['4頭', '6頭', '8頭', '12頭'],
+    answer: 2,
+    category: '日本神話',
+    difficulty: 'easy',
+    explanation: '八岐大蛇（ヤマタノオロチ）は頭が8つ、尾も8つある大蛇です。スサノオノミコトに酒を飲ませて退治されました。古事記・日本書紀に記されています。'
+  },
+  {
+    emoji: '👁️',
+    question: '一つ目小僧は何の日に現れるとされているか？',
+    options: ['節分の日', '2月8日と12月8日', '盆の時期', '新月の夜'],
+    answer: 1,
+    category: '日本の妖怪',
+    difficulty: 'hard',
+    explanation: '一つ目小僧は2月8日（事八日）と12月8日に現れるとされています。この日は「事の日」と呼ばれ、目籠（めかご）を軒先に飾って魔除けをする習慣がありました。'
+  },
+  {
+    emoji: '🌕',
+    question: '月に人が住んでいるという日本の民話で有名な「かぐや姫」は何から生まれた？',
+    options: ['桃', '竹', '貝殻', '蓮の花'],
+    answer: 1,
+    category: '日本の民話',
+    difficulty: 'easy',
+    explanation: '竹取物語のかぐや姫は、竹取の翁が光り輝く竹の中から見つけた小さな女の子です。月の国から来た存在で、最後は月へ帰っていきます。'
+  },
+  {
+    emoji: '🧛',
+    question: 'ヴァンパイア（吸血鬼）伝説が最も色濃く残る東欧の地域はどこ？',
+    options: ['ポーランド', 'ルーマニア（トランシルヴァニア）', 'チェコ', 'ハンガリー'],
+    answer: 1,
+    category: '世界の伝説',
+    difficulty: 'easy',
+    explanation: 'ルーマニアのトランシルヴァニア地方は吸血鬼伝説の本場とされ、ブラム・ストーカーの小説「ドラキュラ」の舞台にもなりました。実在した人物ヴラド3世がモデルとされています。'
+  },
+  {
+    emoji: '🪶',
+    question: '北アメリカ先住民の伝承に登場する「ウェンディゴ」はどんな存在か？',
+    options: ['海の守護神', '人食いの怪物・呪われた霊', '風の精霊', '農業の神'],
+    answer: 1,
+    category: '世界の怪物',
+    difficulty: 'medium',
+    explanation: 'ウェンディゴ（Wendigo）はアルゴンキン語族の伝説に登場する人肉を食べる怪物です。飢えた人間がウェンディゴになると恐れられ、「ウェンディゴ病（精神疾患）」という名称も存在します。'
+  },
+  {
+    emoji: '🏮',
+    question: '中国の民間伝承「牛郎織女」で、2人が年に一度会える日は？',
+    options: ['春分の日', '七夕（旧暦7月7日）', '中秋節（旧暦8月15日）', '元旦'],
+    answer: 1,
+    category: '東アジアの伝説',
+    difficulty: 'easy',
+    explanation: '牛郎（ひこ星）と織女（おり姫）が天の川を渡って会える日が旧暦7月7日の七夕です。これが日本の七夕の起源とされています。カラスが橋を作るという伝説も有名です。'
+  },
+  {
+    emoji: '🐺',
+    question: 'ヨーロッパの民話で、満月の夜に人間が変身するとされる怪物は？',
+    options: ['ゾンビ', '人魚', '狼男（ウェアウルフ）', 'バンシー'],
+    answer: 2,
+    category: '世界の怪物',
+    difficulty: 'easy',
+    explanation: 'ウェアウルフ（Werewolf）は満月の夜に狼に変身する存在です。ギリシャ神話にもリュカオーンという人物が狼に変えられた話があります。銀の弾丸で倒せるとされています。'
+  },
+  {
+    emoji: '👺',
+    question: '日本の節分で鬼を退散させるために使う食べ物（豆まき）に使われる豆は？',
+    options: ['小豆', '大豆（炒り豆）', '落花生', 'えんどう豆'],
+    answer: 1,
+    category: '日本の風習',
+    difficulty: 'easy',
+    explanation: '節分では炒った大豆を撒きます。「鬼は外、福は内」と唱えながら豆を撒き、自分の年齢の数だけ豆を食べる習慣があります。北海道では落花生を使う地域もあります。'
+  },
+  {
+    emoji: '🌊',
+    question: 'ノルウェーの伝説で、船を沈めるほど巨大な海の怪物「クラーケン」の正体と考えられているのは？',
+    options: ['巨大なクジラ', 'ダイオウイカ', '深海魚', '古代ザメ'],
+    answer: 1,
+    category: '北欧神話・伝説',
+    difficulty: 'medium',
+    explanation: 'クラーケン（Kraken）はノルウェーやアイスランドの伝説に登場する巨大海獣で、実在するダイオウイカ（コロッサルスクイッド）の目撃談が元になったと考えられています。'
+  },
+  {
+    emoji: '🦊',
+    question: '日本の伝承で、人間に化ける能力があるとされる動物は何か？（代表的な2つ）',
+    options: ['犬と猫', '狐と狸', '猿と鹿', '鶏と蛇'],
+    answer: 1,
+    category: '日本の民話',
+    difficulty: 'easy',
+    explanation: '狐（きつね）と狸（たぬき）は日本の民話で人間や物体に化けることで有名です。狐は稲荷神社の使い・神聖な存在として、狸は「八畳敷の腹鼓」などのユーモラスな存在として描かれます。'
+  },
+  {
+    emoji: '🧜',
+    question: 'デンマークの人魚姫伝説で、人魚が足を得る代わりに失うものは？',
+    options: ['記憶', '声', '心臓', '永遠の命'],
+    answer: 1,
+    category: '北欧の童話・伝説',
+    difficulty: 'medium',
+    explanation: 'アンデルセンの童話「人魚姫」では、人魚は海の魔女と取引して声（歌声）を失う代わりに人間の足を得ます。しかし最終的に王子との結婚はかなわず、泡になって消えます。'
+  },
+  {
+    emoji: '🏔️',
+    question: '「雪男」として知られるヒマラヤの未確認生物の現地チベット語での名称は？',
+    options: ['ビッグフット', 'イエティ', 'サスカッチ', 'アボミナブルスノーマン'],
+    answer: 1,
+    category: '未確認生物',
+    difficulty: 'medium',
+    explanation: 'チベット語ではYeti（イエティ）と呼ばれます。ヒマラヤ山脈に生息するとされる大型類人猿の伝説です。アボミナブルスノーマンは英語名、ビッグフット・サスカッチは北米の類似UMAです。'
+  },
+  {
+    emoji: '🍀',
+    question: 'アイルランドの伝説で「金の壺を持つ小人」の妖精の名前は？',
+    options: ['フェアリー', 'レプラコーン', 'ピクシー', 'ブラウニー'],
+    answer: 1,
+    category: '西洋の妖精',
+    difficulty: 'medium',
+    explanation: 'レプラコーン（Leprechaun）はアイルランドの民間伝承に登場する小人の妖精で、虹の根元に黄金の壺を隠しているとされています。捕まえると3つの願いを叶えてくれるとも言われます。'
+  },
+  {
+    emoji: '🎎',
+    question: '日本の都市伝説「トイレの花子さん」は学校のどこに出るとされているか？',
+    options: ['屋上', '地下室', '3階のトイレの3番目のドア', '音楽室'],
+    answer: 2,
+    category: '日本の都市伝説',
+    difficulty: 'easy',
+    explanation: 'トイレの花子さんは小学校の3階女子トイレの3番目のドアをノックすると現れるとされています。1980年代〜1990年代に日本全国で広まった学校の怪談の定番です。'
+  },
+  {
+    emoji: '🎻',
+    question: '悪魔と契約してバイオリンを手に入れたとされる伝説的な音楽家は？',
+    options: ['モーツァルト', 'ニコロ・パガニーニ', 'フランツ・リスト', 'バッハ'],
+    answer: 1,
+    category: '西洋の都市伝説',
+    difficulty: 'hard',
+    explanation: 'ニコロ・パガニーニ（1782-1840）はその超絶的な演奏技術から「悪魔と契約した」という噂が生前から広まりました。実際は猛烈な練習の成果でしたが、異形の容姿も伝説に拍車をかけました。'
+  },
+  {
+    emoji: '🐉',
+    question: '中国の十二支に龍が含まれているが、現実には存在しない生き物です。龍の次の干支の動物は？',
+    options: ['馬', '虎', '蛇', '羊'],
+    answer: 2,
+    category: '東アジアの伝説',
+    difficulty: 'medium',
+    explanation: '十二支の順番は「子丑寅卯辰巳午未申酉戌亥」です。辰（龍）の次は巳（蛇）です。龍は十二支の中で唯一架空の生き物で、蛇が龍に変化した姿という伝説もあります。'
+  },
+  {
+    emoji: '🌙',
+    question: '日本の「百物語」とは何を行う怪談会の慣習か？',
+    options: ['100人で1つの怪談を作る儀式', '100話の怪談を語り、百話目に蝋燭を消すと怪異が起きる', '100日間怪談を聞く修行', '100種の呪術を披露する集会'],
+    answer: 1,
+    category: '日本の風習・怪談',
+    difficulty: 'hard',
+    explanation: '百物語は江戸時代に流行した怪談会の慣習で、暗闇の中で100本の蝋燭を灯し、参加者が順番に怪談を語るたびに蝋燭を1本ずつ消していきます。100話目を語り終えて最後の明かりを消すと怪異が起きると信じられていました。'
+  },
+  {
+    emoji: '🪄',
+    question: '「スコットランドの怪獣」として有名なネッシーが目撃されたとされる湖の名前は？',
+    options: ['ロモンド湖', 'ネス湖', 'アーアン湖', 'テイ湖'],
+    answer: 1,
+    category: '未確認生物',
+    difficulty: 'easy',
+    explanation: 'ネッシー（Nessie）はスコットランドのネス湖（Loch Ness）に生息するとされる未確認生物です。1933年の新聞報道で一躍有名になりました。首長竜の生き残りではないかという説がありますが、科学的証拠は見つかっていません。'
+  }
+];
+
+let currentQuestions = [];
+let currentIndex = 0;
+let score = 0;
+let answers = [];
+let selectedDifficulty = 'all';
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getFilteredQuestions() {
+  const diff = document.getElementById('difficultyFilter').value;
+  selectedDifficulty = diff;
+  if (diff === 'all') return shuffle(allQuestions);
+  const filtered = allQuestions.filter(q => q.difficulty === diff);
+  return filtered.length > 0 ? shuffle(filtered) : shuffle(allQuestions);
+}
+
+function diffLabel(d) {
+  return { easy: 'やさしい', medium: 'ふつう', hard: 'むずかしい' }[d] || d;
+}
+function diffColor(d) {
+  return { easy: 'bg-green-900 text-green-300', medium: 'bg-yellow-900 text-yellow-300', hard: 'bg-red-900 text-red-300' }[d] || 'bg-gray-700 text-gray-300';
+}
+
+function startQuiz() {
+  currentQuestions = getFilteredQuestions();
+  currentIndex = 0;
+  score = 0;
+  answers = [];
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('quizScreen').classList.remove('hidden');
+  document.getElementById('resultScreen').classList.add('hidden');
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = currentQuestions[currentIndex];
+  const total = currentQuestions.length;
+
+  document.getElementById('questionCounter').textContent = `問題 ${currentIndex + 1} / ${total}`;
+  document.getElementById('scoreDisplay').textContent = `🏆 スコア: ${score}`;
+  document.getElementById('progressBar').style.width = `${(currentIndex / total) * 100}%`;
+
+  const badge = document.getElementById('diffBadge');
+  badge.textContent = diffLabel(q.difficulty);
+  badge.className = 'diff-badge ' + diffColor(q.difficulty);
+  document.getElementById('categoryBadge').textContent = escapeHtml(q.category);
+
+  document.getElementById('questionEmoji').textContent = q.emoji;
+  document.getElementById('questionText').textContent = q.question;
+  document.getElementById('explanationBox').classList.add('hidden');
+  document.getElementById('nextBtn').classList.add('hidden');
+
+  const grid = document.getElementById('optionsGrid');
+  grid.innerHTML = '';
+  const shuffledOptions = q.options.map((o, i) => ({ text: o, origIdx: i }));
+
+  shuffledOptions.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn w-full text-left px-4 py-3 bg-gray-800 border border-gray-600 rounded-xl text-sm hover:border-purple-500 hover:bg-gray-700';
+    btn.setAttribute('aria-label', `選択肢 ${String.fromCharCode(65 + i)}: ${escapeHtml(opt.text)}`);
+    btn.innerHTML = `<span class="font-bold text-purple-400 mr-2">${String.fromCharCode(65 + i)}.</span>${escapeHtml(opt.text)}`;
+    btn.addEventListener('click', () => selectAnswer(opt.origIdx, btn, grid));
+    grid.appendChild(btn);
+  });
+}
+
+function selectAnswer(selectedOrigIdx, clickedBtn, grid) {
+  const q = currentQuestions[currentIndex];
+  const isCorrect = selectedOrigIdx === q.answer;
+
+  if (isCorrect) {
+    score += q.difficulty === 'hard' ? 15 : q.difficulty === 'medium' ? 10 : 5;
+    clickedBtn.classList.add('correct');
+    clickedBtn.classList.remove('bg-gray-800', 'border-gray-600');
+  } else {
+    clickedBtn.classList.add('incorrect');
+    clickedBtn.classList.remove('bg-gray-800', 'border-gray-600');
+  }
+
+  // 正解を強調表示
+  const allBtns = grid.querySelectorAll('button');
+  allBtns.forEach(btn => {
+    btn.disabled = true;
+    const label = btn.querySelector('span').nextSibling;
+    const optText = btn.textContent.replace(/^[A-D]\.\s*/, '').trim();
+    if (optText === q.options[q.answer]) {
+      btn.classList.add('correct');
+      btn.classList.remove('bg-gray-800', 'border-gray-600');
+    }
+  });
+
+  document.getElementById('explanationText').textContent = q.explanation;
+  document.getElementById('explanationBox').classList.remove('hidden');
+  document.getElementById('nextBtn').classList.remove('hidden');
+  document.getElementById('scoreDisplay').textContent = `🏆 スコア: ${score}`;
+
+  answers.push({ q, selected: selectedOrigIdx, correct: isCorrect });
+}
+
+document.getElementById('nextBtn').addEventListener('click', () => {
+  currentIndex++;
+  if (currentIndex >= currentQuestions.length) {
+    showResult();
+  } else {
+    showQuestion();
+  }
+});
+
+function showResult() {
+  document.getElementById('quizScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+
+  const total = currentQuestions.length;
+  const correctCount = answers.filter(a => a.correct).length;
+  const maxScore = currentQuestions.reduce((s, q) => s + (q.difficulty === 'hard' ? 15 : q.difficulty === 'medium' ? 10 : 5), 0);
+
+  document.getElementById('resultScore').textContent = `${score} / ${maxScore} 点（${correctCount}/${total} 問正解）`;
+
+  const ratio = correctCount / total;
+  let emoji = '👻', title = '', comment = '';
+  if (ratio >= 0.9) { emoji = '🎉'; title = '伝説の語り部！'; comment = '素晴らしい！都市伝説・民間伝承の知識が完璧です。'; }
+  else if (ratio >= 0.7) { emoji = '🏆'; title = '民話マスター'; comment = '素晴らしい成績です！世界の怪談に精通しています。'; }
+  else if (ratio >= 0.5) { emoji = '📚'; title = '見習い妖怪研究者'; comment = 'なかなかの知識です。もっと深掘りしてみましょう！'; }
+  else if (ratio >= 0.3) { emoji = '👁️'; title = '怪談初心者'; comment = '面白い世界への入口に立っています。解説を読んで知識を深めましょう。'; }
+  else { emoji = '😱'; title = '…怪物に憑かれた？'; comment = 'もう一度挑戦して怪談の世界を探求してみてください！'; }
+
+  document.getElementById('resultEmoji').textContent = emoji;
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultComment').textContent = comment;
+
+  const statsEl = document.getElementById('resultStats');
+  const hardCnt = answers.filter(a => a.q.difficulty === 'hard' && a.correct).length;
+  statsEl.innerHTML = `
+    <div class="bg-gray-800 rounded-xl p-3 text-center"><div class="text-xl font-bold text-green-400">${answers.filter(a=>a.correct).length}</div><div class="text-xs text-gray-400">正解</div></div>
+    <div class="bg-gray-800 rounded-xl p-3 text-center"><div class="text-xl font-bold text-red-400">${answers.filter(a=>!a.correct).length}</div><div class="text-xs text-gray-400">不正解</div></div>
+    <div class="bg-gray-800 rounded-xl p-3 text-center"><div class="text-xl font-bold text-purple-400">${hardCnt}</div><div class="text-xs text-gray-400">難問正解</div></div>
+  `;
+
+  const reviewEl = document.getElementById('reviewList');
+  reviewEl.innerHTML = '';
+  answers.forEach((a, i) => {
+    const div = document.createElement('div');
+    div.className = `flex items-start gap-2 p-2 rounded-lg ${a.correct ? 'bg-green-900 bg-opacity-30' : 'bg-red-900 bg-opacity-30'}`;
+    div.innerHTML = `<span class="text-lg">${a.correct ? '✅' : '❌'}</span><div class="flex-1 min-w-0"><p class="text-xs text-gray-300 truncate">${escapeHtml(a.q.question)}</p><p class="text-xs text-gray-500">正解: ${escapeHtml(a.q.options[a.q.answer])}</p></div>`;
+    reviewEl.appendChild(div);
+  });
+}
+
+document.getElementById('startBtn').addEventListener('click', startQuiz);
+document.getElementById('retryBtn').addEventListener('click', startQuiz);
+document.getElementById('goStartBtn').addEventListener('click', () => {
+  document.getElementById('resultScreen').classList.add('hidden');
+  document.getElementById('startScreen').classList.remove('hidden');
+});
+</script>
+</body>
+</html>
